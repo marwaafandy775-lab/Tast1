@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محلل درجات الطلاب المتعثرين</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6fa; margin: 0; padding: 20px; }
+        .container { max-width: 600px; margin: auto; }
+        h1 { color: #1f4e9c; text-align: center; }
+        .card { background: #fff; padding: 20px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        input, button { width: 100%; padding: 8px; margin: 5px 0 10px; box-sizing: border-box; }
+        button { background: #1f4e9c; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; text-align: center; }
+        th, td { border: 1px solid #ccd3e0; padding: 8px; }
+        th { background: #eef2f9; }
+        #error { color: red; font-weight: bold; margin: 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>محلل درجات الطلاب المتعثرين</h1>
+
+    <form id="studentForm" class="card">
+        <label for="studentId">رقم الطالب (ID):</label>
+        <input type="number" id="studentId" min="1" step="1" required>
+
+        <label for="average">متوسط الدرجات (Average):</label>
+        <input type="number" id="average" min="0" max="100" step="any" required>
+
+        <button type="submit">إضافة</button>
+        <p id="error"></p>
+    </form>
+
+    <div class="card">
+        <h3>قائمة الطلاب</h3>
+        <table>
+            <thead><tr><th>رقم الطالب</th><th>متوسط الدرجات</th></tr></thead>
+            <tbody id="studentsBody"></tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h3>الطلاب المتعثرون (من 40 إلى 49)</h3>
+        <table>
+            <thead><tr><th>رقم الطالب</th><th>المتوسط قبل الرأفة</th><th>المتوسط الجديد</th></tr></thead>
+            <tbody id="strugglingBody"></tbody>
+        </table>
+        <p>متوسط درجات المتعثرين بعد الرأفة: <strong id="upgradedAverage">0</strong></p>
+    </div>
+</div>
+
+<script>
+    const BONUS = 5;
+    const MAX_AFTER_BONUS = 50;
+    const students = [];
+
+    document.getElementById("studentForm").addEventListener("submit", function (event) {
+        event.preventDefault(); // منع إعادة تحميل الصفحة
+
+        const id = Number(document.getElementById("studentId").value);
+        const average = Number(document.getElementById("average").value);
+        const error = document.getElementById("error");
+
+        // منع تكرار رقم الطالب
+        if (students.some(s => s.id === id)) {
+            error.textContent = "رقم الطالب موجود بالفعل.";
+            return;
+        }
+
+        error.textContent = "";
+        students.push({ id, average });
+        render();
+        this.reset();
+    });
+
+    function render() {
+        document.getElementById("studentsBody").innerHTML = students
+            .map(s => `<tr><td>${s.id}</td><td>${s.average}</td></tr>`)
+            .join("");
+
+        // تصفية المتعثرين ثم إضافة درجات الرأفة بحد أقصى 50
+        const upgraded = students
+            .filter(s => s.average >= 40 && s.average <= 49)
+            .map(s => ({ ...s, newAverage: Math.min(s.average + BONUS, MAX_AFTER_BONUS) }));
+
+        document.getElementById("strugglingBody").innerHTML = upgraded
+            .map(s => `<tr><td>${s.id}</td><td>${s.average}</td><td>${s.newAverage}</td></tr>`)
+            .join("");
+
+        const total = upgraded.reduce((sum, s) => sum + s.newAverage, 0);
+        const mean = upgraded.length > 0 ? total / upgraded.length : 0;
+        document.getElementById("upgradedAverage").textContent = Number(mean.toFixed(2));
+    }
+</script>
+</body>
+</html>
